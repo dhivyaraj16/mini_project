@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MCA AI Tutor – Student Analytics</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:    #060810;
+  --surf:  #0c0f1c;
+  --surf2: #111527;
+  --surf3: #181d30;
+  --bdr:   rgba(120,155,255,0.10);
+  --a1: #7c9dff;
+  --a2: #fbbf63;
+  --a3: #5ee8a2;
+  --a4: #ff7c7c;
+  --a5: #c07cff;
+  --text: #dde3f5;
+  --muted: #5a6282;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Sora',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;z-index:0;
+  background-image:linear-gradient(rgba(124,157,255,.04) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(124,157,255,.04) 1px,transparent 1px);
+  background-size:44px 44px;pointer-events:none;}
+body::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse 60% 40% at 18% 8%,rgba(124,157,255,.07),transparent),
+             radial-gradient(ellipse 50% 30% at 82% 82%,rgba(94,232,162,.05),transparent);}
+
+.shell{display:grid;grid-template-columns:240px 1fr;min-height:100vh;position:relative;z-index:1;}
+
+/* SIDEBAR */
+.sidebar{background:var(--surf);border-right:1px solid var(--bdr);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto;}
+.logo{padding:26px 22px 20px;border-bottom:1px solid var(--bdr);}
+.logo .kk{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--a1);margin-bottom:8px;}
+.logo h1{font-size:16px;font-weight:700;line-height:1.3;}
+.logo h1 span{color:var(--a1);}
+.slbl{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);padding:16px 22px 8px;}
+.sbtn{display:flex;align-items:center;gap:10px;padding:10px 22px;cursor:pointer;transition:.2s;border:none;background:none;color:var(--muted);width:100%;text-align:left;font-family:'Sora',sans-serif;font-size:13px;position:relative;}
+.sbtn:hover{color:var(--text);background:rgba(124,157,255,.05);}
+.sbtn.active{color:var(--a1);background:rgba(124,157,255,.09);}
+.sbtn.active::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--a1);border-radius:0 3px 3px 0;}
+.av{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;font-family:'JetBrains Mono',monospace;background:var(--surf2);flex-shrink:0;}
+.sbtn.active .av{background:rgba(124,157,255,.18);color:var(--a1);}
+.spct{font-size:11px;margin-left:auto;font-family:'JetBrains Mono',monospace;}
+
+/* MAIN */
+.main{padding:30px 34px;overflow-y:auto;}
+
+/* HEADER */
+.ph{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:24px;animation:up .45s ease both;}
+.ph h2{font-size:24px;font-weight:700;}
+.ph .sub{color:var(--muted);font-size:12px;margin-top:4px;}
+.ob{background:var(--surf);border:1px solid var(--bdr);border-radius:14px;padding:14px 22px;text-align:right;min-width:128px;}
+.ob .big{font-size:30px;font-weight:700;font-family:'JetBrains Mono',monospace;}
+.ob .olbl{font-size:10px;color:var(--muted);margin-top:2px;}
+
+/* STAT CARDS */
+.sr{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px;}
+.sc{background:var(--surf);border:1px solid var(--bdr);border-radius:13px;padding:18px 20px;animation:up .45s ease .04s both;transition:border-color .25s,box-shadow .25s;}
+.sc:hover{border-color:rgba(124,157,255,.25);box-shadow:0 0 26px rgba(124,157,255,.06);}
+.sc .lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:7px;}
+.sc .val{font-size:20px;font-weight:700;font-family:'JetBrains Mono',monospace;}
+.sc .hint{font-size:11px;color:var(--muted);margin-top:4px;}
+
+/* RECOMMENDATION */
+.rec{background:linear-gradient(135deg,rgba(251,191,99,.09),rgba(124,157,255,.05));border:1px solid rgba(251,191,99,.2);border-radius:16px;padding:20px 24px;margin-bottom:22px;display:flex;gap:18px;align-items:flex-start;animation:up .45s ease .07s both;}
+.rec-ico{width:44px;height:44px;border-radius:12px;background:rgba(251,191,99,.12);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+.rec h3{font-size:10px;color:var(--a2);font-weight:600;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:5px;}
+.rec .rs{font-size:17px;font-weight:700;margin-bottom:5px;}
+.rec .rt{font-size:12px;color:var(--muted);line-height:1.65;}
+.pill{display:inline-block;margin-top:8px;font-family:'JetBrains Mono',monospace;font-size:10px;padding:3px 10px;border-radius:20px;}
+.pill.bad {background:rgba(255,124,124,.12);color:var(--a4);border:1px solid rgba(255,124,124,.25);}
+.pill.ok  {background:rgba(251,191,99,.12);color:var(--a2);border:1px solid rgba(251,191,99,.25);}
+
+/* DIFFICULTY STRIP */
+.ds{background:var(--surf);border:1px solid var(--bdr);border-radius:13px;padding:18px 22px;margin-bottom:22px;animation:up .45s ease .09s both;}
+.ds .dt{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:14px;}
+.dg{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;}
+.dc{text-align:center;}
+.dc .sn{font-size:10px;color:var(--muted);margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.dbars{display:flex;flex-direction:column;gap:3px;}
+.dbar{height:6px;border-radius:3px;background:var(--surf3);}
+.dbar.f{background:var(--a5);}
+.dc .dscore{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--a5);margin-top:5px;}
+
+/* TABS */
+.tabs{display:flex;gap:8px;margin-bottom:16px;}
+.tb{background:var(--surf2);border:1px solid var(--bdr);border-radius:8px;padding:7px 15px;font-size:12px;color:var(--muted);cursor:pointer;transition:.2s;font-family:'Sora',sans-serif;}
+.tb.active,.tb:hover{background:rgba(124,157,255,.13);color:var(--a1);border-color:rgba(124,157,255,.28);}
+
+/* CHART */
+.cc{background:var(--surf);border:1px solid var(--bdr);border-radius:16px;padding:20px;margin-bottom:22px;animation:up .45s ease .11s both;transition:border-color .25s;}
+.cc:hover{border-color:rgba(124,157,255,.22);}
+.ct{font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:16px;display:flex;align-items:center;gap:7px;}
+.ct .dot{width:7px;height:7px;border-radius:50%;}
+.cw{position:relative;height:240px;}
+
+/* MASTERY TABLE */
+.mb{background:var(--surf);border:1px solid var(--bdr);border-radius:16px;padding:20px;animation:up .45s ease .13s both;}
+.mr{display:grid;grid-template-columns:1fr 160px 56px 74px;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--bdr);}
+.mr:last-child{border-bottom:none;}
+.mr .sn{font-size:13px;font-weight:500;}
+.pt{height:5px;background:var(--surf2);border-radius:99px;overflow:hidden;}
+.pf{height:100%;border-radius:99px;width:0;transition:width .85s cubic-bezier(.4,0,.2,1);}
+.pct{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;text-align:right;}
+.tag{font-size:10px;padding:2px 8px;border-radius:10px;text-align:center;font-weight:600;}
+
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--surf2);border-radius:3px;}
+
+@media(max-width:860px){
+  .shell{grid-template-columns:1fr;}
+  .sidebar{position:fixed;bottom:0;left:0;right:0;height:auto;flex-direction:row;overflow-x:auto;padding:6px 0;border-right:none;border-top:1px solid var(--bdr);z-index:100;}
+  .logo,.slbl{display:none;}
+  .sbtn{flex-direction:column;gap:3px;padding:7px 10px;font-size:10px;}
+  .sbtn.active::before{top:0;bottom:auto;left:0;right:0;width:auto;height:3px;}
+  .spct{display:none;}
+  .main{padding:18px 14px 110px;}
+  .sr{grid-template-columns:1fr 1fr;}
+  .dg{grid-template-columns:repeat(4,1fr);}
+}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<aside class="sidebar">
+  <div class="logo">
+    <div class="kk">// MCA AI Tutor</div>
+    <h1>Student <span>Dashboard</span></h1>
+  </div>
+  <div class="slbl">Students</div>
+  <div id="slist"></div>
+</aside>
+
+<main class="main">
+  <div class="ph">
+    <div>
+      <h2 id="hname">—</h2>
+      <div class="sub">MCA 2024 Batch · AI-Powered Learning Analytics</div>
+    </div>
+    <div class="ob">
+      <div class="big" id="oScore">—</div>
+      <div class="olbl">Overall Accuracy</div>
+    </div>
+  </div>
+
+  <div class="sr">
+    <div class="sc"><div class="lbl">✅ Strongest Subject</div><div class="val" id="best">—</div><div class="hint" id="bestH">—</div></div>
+    <div class="sc"><div class="lbl">⚠️ Needs Focus</div><div class="val" id="worst" style="color:var(--a4)">—</div><div class="hint" id="worstH">—</div></div>
+    <div class="sc"><div class="lbl">📋 Questions Attempted</div><div class="val" id="qcount" style="color:var(--a1)">—</div><div class="hint">from your CSV file</div></div>
+    <div class="sc"><div class="lbl">🎯 Subjects Passed ≥60%</div><div class="val" id="passed" style="color:var(--a3)">—</div><div class="hint">out of 7 subjects</div></div>
+  </div>
+
+  <div class="rec">
+    <div class="rec-ico">🎯</div>
+    <div>
+      <h3>AI Recommendation — Focus Here Now</h3>
+      <div class="rs" id="recS">—</div>
+      <div class="rt" id="recT">—</div>
+      <span class="pill bad" id="recP">—</span>
+    </div>
+  </div>
+
+  <div class="ds">
+    <div class="dt">🔬 Avg Difficulty Level Attempted per Subject &nbsp;(scale: 1 easy → 4 hard)</div>
+    <div class="dg" id="diffGrid"></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tb active" onclick="setTab('bar',this)">📊 Bar Chart</button>
+    <button class="tb" onclick="setTab('donut',this)">🍩 Donut Chart</button>
+    <button class="tb" onclick="setTab('area',this)">📈 Area Chart</button>
+    <button class="tb" onclick="setTab('radar',this)">🕸️ Radar Chart</button>
+  </div>
+
+  <div class="cc">
+    <div class="ct"><span class="dot" id="ctDot" style="background:var(--a1)"></span><span id="ctLbl">Mastery Level by Subject</span></div>
+    <div class="cw"><canvas id="mainChart"></canvas></div>
+  </div>
+
+  <div class="mb">
+    <div class="ct" style="margin-bottom:14px"><span class="dot" style="background:var(--a3)"></span>Full Subject Mastery Breakdown</div>
+    <div id="mbRows"></div>
+  </div>
+</main>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════
+//  DATA — from aitutor.csv (student_id,subject,correct,difficulty)
+// ═══════════════════════════════════════════════════
+const RAW = [
+  ["S1","Data Structures",1,3],["S1","Data Structures",0,4],["S1","Data Structures",1,2],
+  ["S1","Operating Systems",0,3],["S1","Operating Systems",1,4],
+  ["S1","DBMS",1,3],["S1","DBMS",0,4],
+  ["S1","Computer Networks",0,2],
+  ["S1","Software Engineering",1,3],
+  ["S1","Python Programming",1,2],
+  ["S1","Web Technology",1,3],
+
+  ["S2","Data Structures",1,4],["S2","Data Structures",1,3],
+  ["S2","Operating Systems",0,2],["S2","Operating Systems",1,3],
+  ["S2","DBMS",0,3],["S2","DBMS",1,4],
+  ["S2","Computer Networks",0,4],
+  ["S2","Software Engineering",1,2],
+  ["S2","Python Programming",1,3],
+  ["S2","Web Technology",1,2],
+
+  ["S3","Data Structures",0,2],["S3","Data Structures",1,3],
+  ["S3","Operating Systems",1,2],["S3","Operating Systems",1,3],
+  ["S3","DBMS",0,4],["S3","DBMS",0,3],
+  ["S3","Computer Networks",1,3],
+  ["S3","Software Engineering",1,4],
+  ["S3","Python Programming",0,2],
+  ["S3","Web Technology",1,3],
+
+  ["S4","Data Structures",1,3],
+  ["S4","Operating Systems",0,2],["S4","Operating Systems",1,3],
+  ["S4","DBMS",1,4],
+  ["S4","Computer Networks",0,3],["S4","Computer Networks",1,2],
+  ["S4","Software Engineering",1,3],
+  ["S4","Python Programming",1,4],
+  ["S4","Web Technology",0,3],["S4","Web Technology",1,2],
+
+  ["S5","Data Structures",0,3],["S5","Data Structures",0,4],
+  ["S5","Operating Systems",1,2],["S5","Operating Systems",0,3],
+  ["S5","DBMS",1,2],["S5","DBMS",1,3],
+  ["S5","Computer Networks",0,4],
+  ["S5","Software Engineering",1,2],
+  ["S5","Python Programming",0,3],
+  ["S5","Web Technology",1,1],
+];
+
+const SUBJECTS = ["Data Structures","Operating Systems","DBMS","Computer Networks","Software Engineering","Python Programming","Web Technology"];
+const SHORT    = ["DS","OS","DBMS","CN","SE","Python","WebTech"];
+const COLORS   = ["#7c9dff","#fbbf63","#5ee8a2","#ff7c7c","#c07cff","#f97316","#ec4899"];
+
+const TIPS = {
+  "Data Structures":    "Practice trees, graphs, stacks & queues daily on LeetCode / HackerRank.",
+  "Operating Systems":  "Revise CPU scheduling algorithms, memory management, and deadlocks.",
+  "DBMS":               "Practice SQL queries, joins, normalization, and ER diagram design.",
+  "Computer Networks":  "Study OSI model layers, IP addressing, TCP/UDP, and routing protocols.",
+  "Software Engineering":"Revise SDLC models (Agile/Waterfall), UML diagrams, and testing methods.",
+  "Python Programming": "Solve daily coding exercises on loops, functions, OOP, and file handling.",
+  "Web Technology":     "Revise HTML/CSS/JS fundamentals, DOM manipulation, and REST APIs."
+};
+
+// ── Compute per-student stats from RAW data ──
+const students = [...new Set(RAW.map(r=>r[0]))].sort();
+
+function compute(sid) {
+  const rows = RAW.filter(r=>r[0]===sid);
+  const acc={}, diffs={};
+  SUBJECTS.forEach(s=>{ acc[s]=[]; diffs[s]=[]; });
+  rows.forEach(([,s,c,d])=>{ acc[s].push(c); diffs[s].push(d); });
+  const mastery={}, avgDiff={};
+  SUBJECTS.forEach(s=>{
+    mastery[s] = acc[s].length ? acc[s].reduce((a,b)=>a+b,0)/acc[s].length : 0;
+    avgDiff[s] = diffs[s].length ? diffs[s].reduce((a,b)=>a+b,0)/diffs[s].length : 0;
+  });
+  return { mastery, avgDiff, total: rows.length };
+}
+
+const DATA = {};
+students.forEach(s=>{ DATA[s]=compute(s); });
+
+// ── State ──
+let cur = students[0];
+let tab = 'bar';
+let chart = null;
+
+// ── Build Sidebar ──
+function buildSidebar() {
+  const el = document.getElementById('slist');
+  students.forEach(sid => {
+    const scores = SUBJECTS.map(s=>DATA[sid].mastery[s]);
+    const avg = scores.reduce((a,b)=>a+b,0)/scores.length;
+    const col = avg>=0.7?'var(--a3)':avg>=0.5?'var(--a2)':'var(--a4)';
+    const btn = document.createElement('button');
+    btn.className = 'sbtn'+(sid===cur?' active':'');
+    btn.dataset.id = sid;
+    btn.innerHTML = `<div class="av">${sid}</div><span>Student ${sid}</span><span class="spct" style="color:${col}">${(avg*100).toFixed(0)}%</span>`;
+    btn.onclick = () => select(sid);
+    el.appendChild(btn);
+  });
+}
+
+function select(sid) {
+  cur = sid;
+  document.querySelectorAll('.sbtn').forEach(b => b.classList.toggle('active', b.dataset.id===sid));
+  render();
+}
+
+// ── Render ──
+function render() {
+  const { mastery, avgDiff, total } = DATA[cur];
+  const scores = SUBJECTS.map(s=>mastery[s]);
+  const avg    = scores.reduce((a,b)=>a+b,0)/scores.length;
+  const maxI   = scores.indexOf(Math.max(...scores));
+  const minI   = scores.indexOf(Math.min(...scores));
+  const passed = scores.filter(v=>v>=0.6).length;
+
+  document.getElementById('hname').textContent = `Student ${cur}`;
+  const oel = document.getElementById('oScore');
+  oel.textContent = (avg*100).toFixed(1)+'%';
+  oel.style.color = avg>=0.7?'var(--a3)':avg>=0.5?'var(--a2)':'var(--a4)';
+
+  const bel = document.getElementById('best');
+  bel.textContent = SHORT[maxI];
+  bel.style.color = COLORS[maxI];
+  document.getElementById('bestH').textContent = (scores[maxI]*100).toFixed(0)+'% accuracy';
+  document.getElementById('worst').textContent = SHORT[minI];
+  document.getElementById('worstH').textContent = (scores[minI]*100).toFixed(0)+'% accuracy';
+  document.getElementById('qcount').textContent = total;
+  document.getElementById('passed').textContent = `${passed} / 7`;
+
+  // Recommendation
+  const ws = SUBJECTS[minI];
+  document.getElementById('recS').textContent = ws;
+  document.getElementById('recT').textContent = TIPS[ws];
+  const mp = (scores[minI]*100).toFixed(0);
+  const rp = document.getElementById('recP');
+  rp.textContent = `Mastery: ${mp}% — ${+mp < 50 ? 'Critical — Prioritise This!' : 'Needs Improvement'}`;
+  rp.className = 'pill ' + (+mp < 50 ? 'bad' : 'ok');
+
+  // Difficulty strip
+  const dg = document.getElementById('diffGrid');
+  dg.innerHTML = '';
+  SUBJECTS.forEach((s,i) => {
+    const d = avgDiff[s];
+    const filled = Math.round(d);
+    let bars = '';
+    for (let j=1;j<=4;j++) bars += `<div class="dbar${j<=filled?' f':''}"></div>`;
+    dg.innerHTML += `<div class="dc">
+      <div class="sn" title="${s}">${SHORT[i]}</div>
+      <div class="dbars">${bars}</div>
+      <div class="dscore">${d.toFixed(1)}</div>
+    </div>`;
+  });
+
+  // Mastery rows
+  const mb = document.getElementById('mbRows');
+  mb.innerHTML = '';
+  [...SUBJECTS.map((s,i)=>({s,i,v:mastery[s]}))].sort((a,b)=>b.v-a.v).forEach(({s,i,v})=>{
+    const p   = (v*100).toFixed(0);
+    const col = v>=0.75?'var(--a3)':v>=0.55?'var(--a2)':'var(--a4)';
+    const tag = v>=0.75?'Mastered':v>=0.55?'Average':'Weak';
+    const tc  = v>=0.75?'rgba(94,232,162,.15)':v>=0.55?'rgba(251,191,99,.15)':'rgba(255,124,124,.15)';
+    mb.innerHTML += `<div class="mr">
+      <div class="sn">${s}</div>
+      <div class="pt"><div class="pf" style="background:${col}" data-w="${p}"></div></div>
+      <div class="pct" style="color:${col}">${p}%</div>
+      <div class="tag" style="background:${tc};color:${col}">${tag}</div>
+    </div>`;
+  });
+  setTimeout(()=>{ document.querySelectorAll('.pf').forEach(el=>{ el.style.width=el.dataset.w+'%'; }); }, 30);
+
+  renderChart(scores);
+}
+
+// ── Chart ──
+const TAB_META = {
+  bar:   { lbl:'Mastery Level by Subject',      dot:'var(--a1)' },
+  donut: { lbl:'Subject Accuracy Distribution', dot:'var(--a2)' },
+  area:  { lbl:'Performance Area Chart',        dot:'var(--a3)' },
+  radar: { lbl:'Skills Radar Overview',          dot:'var(--a5)' },
+};
+
+function setTab(t, el) {
+  tab = t;
+  document.querySelectorAll('.tb').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('ctLbl').textContent = TAB_META[t].lbl;
+  document.getElementById('ctDot').style.background = TAB_META[t].dot;
+  renderChart(SUBJECTS.map(s=>DATA[cur].mastery[s]));
+}
+
+function renderChart(scores) {
+  if (chart) { chart.destroy(); chart = null; }
+  const ctx  = document.getElementById('mainChart').getContext('2d');
+  const pcts = scores.map(v=>+(v*100).toFixed(1));
+  const gc   = 'rgba(124,157,255,.07)';
+  const tc   = '#3a4060';
+
+  const baseOpts = () => ({
+    responsive:true, maintainAspectRatio:false,
+    scales:{
+      x:{ grid:{color:gc}, ticks:{color:'#8892b0',font:{size:11,family:'Sora'}} },
+      y:{ min:0,max:100, grid:{color:gc}, ticks:{color:tc,font:{size:11},callback:v=>v+'%'} }
+    },
+    plugins:{ legend:{display:false}, tooltip:{callbacks:{label:c=>` Accuracy: ${c.parsed.y??c.parsed.r??c.raw}%`}} },
+    animation:{duration:600,easing:'easeInOutQuart'}
+  });
+
+  if (tab==='bar') {
+    chart = new Chart(ctx,{ type:'bar', data:{
+      labels:SHORT,
+      datasets:[{ label:'Accuracy', data:pcts,
+        backgroundColor:COLORS.map(c=>c+'44'), borderColor:COLORS,
+        borderWidth:2, borderRadius:9, borderSkipped:false }]
+    }, options:baseOpts() });
+  } else if (tab==='donut') {
+    chart = new Chart(ctx,{ type:'doughnut', data:{
+      labels:SUBJECTS,
+      datasets:[{ data:pcts, backgroundColor:COLORS.map(c=>c+'bb'), borderColor:COLORS, borderWidth:2, hoverOffset:14 }]
+    }, options:{
+      responsive:true, maintainAspectRatio:false, cutout:'62%',
+      plugins:{
+        legend:{position:'right',labels:{color:'#8892b0',font:{size:11,family:'Sora'},padding:14,boxWidth:11,boxHeight:11}},
+        tooltip:{callbacks:{label:c=>` ${c.label}: ${c.parsed.toFixed(1)}%`}}
+      }
+    }});
+  } else if (tab==='area') {
+    chart = new Chart(ctx,{ type:'line', data:{
+      labels:SHORT,
+      datasets:[{ label:'Accuracy', data:pcts, fill:true,
+        backgroundColor:'rgba(94,232,162,.10)', borderColor:'#5ee8a2', borderWidth:2.5,
+        pointBackgroundColor:'#5ee8a2', pointBorderColor:'#060810', pointBorderWidth:2, pointRadius:6, tension:0.4 }]
+    }, options:baseOpts() });
+  } else if (tab==='radar') {
+    chart = new Chart(ctx,{ type:'radar', data:{
+      labels:SHORT,
+      datasets:[{ label:'Accuracy', data:pcts, fill:true,
+        backgroundColor:'rgba(192,124,255,.13)', borderColor:'#c07cff', borderWidth:2,
+        pointBackgroundColor:'#c07cff', pointRadius:5 }]
+    }, options:{
+      responsive:true, maintainAspectRatio:false,
+      scales:{r:{ min:0,max:100,
+        ticks:{color:tc,backdropColor:'transparent',stepSize:25,font:{size:10}},
+        grid:{color:gc}, angleLines:{color:gc},
+        pointLabels:{color:'#8892b0',font:{size:11,family:'Sora'}}
+      }},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${c.parsed.r.toFixed(1)}%`}}}
+    }});
+  }
+}
+
+// ── Init ──
+buildSidebar();
+render();
+</script>
+</body>
+</html>
